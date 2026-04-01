@@ -1,0 +1,141 @@
+/* =============================================
+   CounselMate — Global Mobile Responsive CSS
+   Include in every page: <link rel="stylesheet" href="../mobile.css">
+   (index.php uses: href="mobile.css")
+   ============================================= */
+
+/* ---- NAV: hamburger menu on mobile ---- */
+.nav-links, .nav-right { flex-wrap: wrap; }
+
+.hamburger {
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 4px;
+    z-index: 100;
+}
+.hamburger span {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: #f8f9ff;
+    border-radius: 2px;
+    transition: all 0.3s;
+}
+.hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+@media (max-width: 768px) {
+
+    /* NAV */
+    nav { padding: 16px 20px !important; position: relative; }
+    .hamburger { display: flex !important; }
+
+    .nav-links, .nav-right {
+        display: none !important;
+        position: absolute;
+        top: 100%;
+        left: 0; right: 0;
+        background: #0d1e35;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        flex-direction: column !important;
+        padding: 16px 20px;
+        gap: 10px !important;
+        z-index: 99;
+    }
+    .nav-links.open, .nav-right.open { display: flex !important; }
+    .nav-links a, .nav-right a, .nav-links button, .nav-right span { width: 100%; text-align: center; }
+
+    /* HERO */
+    .hero-section {
+        grid-template-columns: 1fr !important;
+        padding: 36px 20px 20px !important;
+        height: auto !important;
+        gap: 24px !important;
+    }
+    .hero-right { display: none !important; }
+    h1 { font-size: 36px !important; letter-spacing: -0.5px !important; }
+    .subtitle { font-size: 14px !important; }
+    .hero-buttons { flex-direction: column !important; }
+    .btn-primary, .btn-secondary { width: 100% !important; text-align: center !important; justify-content: center !important; }
+
+    /* CARDS */
+    .cards-section { grid-template-columns: 1fr !important; padding: 16px 20px 40px !important; }
+    .stats-grid { grid-template-columns: 1fr 1fr !important; }
+
+    /* FORMS */
+    .form-row, .form-row-3, .form-grid { grid-template-columns: 1fr !important; }
+    .form-card { padding: 20px 16px !important; }
+
+    /* TABLES — horizontal scroll */
+    .table-wrap { overflow-x: auto !important; }
+    table { min-width: 600px; }
+
+    /* CONTAINERS */
+    .container { padding: 28px 16px 60px !important; }
+
+    /* TABS */
+    .tabs { flex-wrap: wrap !important; width: 100% !important; }
+    .tab { flex: 1 !important; text-align: center !important; font-size: 12px !important; padding: 9px 10px !important; }
+
+    /* SECTION HEADER */
+    .section-header { flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; }
+    .section-header div { flex-direction: column !important; display: flex; gap: 8px; }
+
+    /* ALLOTMENT CARD */
+    .allot-banner { flex-direction: column !important; gap: 12px !important; }
+    .action-buttons { grid-template-columns: 1fr !important; }
+    .details-grid, .college-info-grid, .info-grid { grid-template-columns: 1fr !important; }
+
+    /* LETTER */
+    .letter { padding: 24px 16px !important; }
+    .letter-header { flex-direction: column !important; gap: 12px !important; }
+    .letter-header-right { text-align: left !important; }
+    .details-grid { grid-template-columns: 1fr !important; }
+    .detail-item:nth-child(odd) { border-right: none !important; }
+    .letter-footer { flex-direction: column !important; gap: 24px !important; align-items: flex-start !important; }
+    .college-info-row { flex-direction: column !important; gap: 10px !important; }
+
+    /* PRINT CONTROLS */
+    .print-controls { flex-direction: column !important; gap: 10px !important; padding: 14px 20px !important; }
+
+    /* SPOT FORM */
+    .form-row { grid-template-columns: 1fr !important; }
+    .btn-spot { width: 100% !important; }
+
+    /* NOTICES */
+    .notice-top { flex-direction: column !important; }
+    .notice-footer { flex-direction: column !important; gap: 10px !important; align-items: flex-start !important; }
+
+    /* PAGE HEADER */
+    .page-header { flex-direction: column !important; gap: 12px !important; }
+    .welcome-bar h1 { font-size: 24px !important; }
+
+    /* PROGRESS BAR */
+    .progress-steps { gap: 4px !important; }
+    .progress-step { font-size: 10px !important; }
+    .progress-step .step-num { width: 28px !important; height: 28px !important; font-size: 12px !important; }
+
+    /* DASHBOARD CARDS GRID */
+    .cards-grid { grid-template-columns: 1fr !important; }
+
+    /* COLLEGE SEATS GRID */
+    .seats-grid { grid-template-columns: repeat(3, 1fr) !important; }
+
+    /* TOOLS */
+    .tool-actions { flex-direction: column !important; }
+    .tool-actions a, .tool-actions button, .tool-actions form { width: 100% !important; }
+    .btn-gold, .btn-outline, .btn-danger, .btn-success { width: 100% !important; justify-content: center !important; }
+}
+
+@media (max-width: 480px) {
+    h1 { font-size: 28px !important; }
+    .page-title { font-size: 24px !important; }
+    .stat-num { font-size: 28px !important; }
+    .seats-grid { grid-template-columns: repeat(2, 1fr) !important; }
+    .nav-btn { font-size: 13px !important; padding: 9px 14px !important; }
+}

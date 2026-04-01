@@ -1,0 +1,237 @@
+/* =============================================
+   CounselMate — Global UI Enhancements CSS
+   Include in every page: <link rel="stylesheet" href="../ui.css">
+   (index.php uses: href="ui.css")
+   ============================================= */
+
+/* ============ 1. LOADING SCREEN ============ */
+#loading-screen {
+    position: fixed; inset: 0;
+    background: #0a1628;
+    z-index: 9999;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+#loading-screen.hide { opacity: 0; visibility: hidden; }
+.loader-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px; font-weight: 900; color: #f8f9ff;
+    margin-bottom: 32px; animation: pulse-logo 1.5s ease infinite;
+}
+.loader-logo span { color: #f0a500; }
+.loader-bar-wrap {
+    width: 200px; height: 3px;
+    background: rgba(255,255,255,0.1); border-radius: 100px; overflow: hidden;
+}
+.loader-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #f0a500, #ffd166);
+    border-radius: 100px;
+    animation: load-bar 1.2s ease forwards;
+}
+@keyframes load-bar { to { width: 100%; } }
+@keyframes pulse-logo { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+/* ============ 2. PAGE TRANSITIONS ============ */
+.page-transition {
+    animation: pageIn 0.5s ease both;
+}
+@keyframes pageIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============ 3. DARK/LIGHT MODE ============ */
+body.light-mode {
+    --navy: #f0f4ff;
+    --white: #0a1628;
+    --gray: #4a5568;
+    background: #f0f4ff !important;
+    color: #0a1628 !important;
+}
+body.light-mode .bg-pattern {
+    background: radial-gradient(ellipse 80% 60% at 70% 20%, rgba(200,220,255,0.6) 0%, transparent 60%) !important;
+}
+body.light-mode nav {
+    background: rgba(255,255,255,0.9) !important;
+    border-bottom-color: rgba(0,0,0,0.08) !important;
+    backdrop-filter: blur(10px);
+}
+body.light-mode .card,
+body.light-mode .form-card,
+body.light-mode .table-wrap,
+body.light-mode .allot-card,
+body.light-mode .tool-card,
+body.light-mode .stat-card,
+body.light-mode .edit-card {
+    background: rgba(255,255,255,0.85) !important;
+    border-color: rgba(0,0,0,0.08) !important;
+    color: #0a1628 !important;
+}
+body.light-mode input,
+body.light-mode select,
+body.light-mode textarea {
+    background: rgba(0,0,0,0.04) !important;
+    border-color: rgba(0,0,0,0.12) !important;
+    color: #0a1628 !important;
+}
+body.light-mode th { color: #4a5568 !important; }
+body.light-mode td { color: #0a1628 !important; border-color: rgba(0,0,0,0.06) !important; }
+body.light-mode .logo { color: #0a1628 !important; }
+body.light-mode .nav-link { color: rgba(0,0,0,0.6) !important; }
+body.light-mode .grid-overlay {
+    background-image:
+        linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px) !important;
+}
+body.light-mode .page-title,
+body.light-mode h1, body.light-mode h2, body.light-mode h3 { color: #0a1628 !important; }
+body.light-mode .subtitle, body.light-mode .page-sub { color: #4a5568 !important; }
+body.light-mode footer { color: #4a5568 !important; border-color: rgba(0,0,0,0.08) !important; }
+
+/* Theme toggle button */
+.theme-toggle {
+    width: 40px; height: 22px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 100px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.3s;
+    flex-shrink: 0;
+}
+.theme-toggle::after {
+    content: '🌙';
+    position: absolute;
+    left: 2px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    transition: all 0.3s;
+}
+body.light-mode .theme-toggle::after { content: '☀️'; left: auto; right: 2px; }
+body.light-mode .theme-toggle { background: rgba(240,165,0,0.2); border-color: rgba(240,165,0,0.4); }
+
+/* ============ 4. CUSTOM 404 — applied via class ============ */
+.page-404 {
+    min-height: 80vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 40px 20px;
+    animation: pageIn 0.6s ease both;
+}
+.page-404 .err-code {
+    font-family: 'Playfair Display', serif;
+    font-size: 120px; font-weight: 900;
+    color: rgba(240,165,0,0.15);
+    line-height: 1; margin-bottom: 0;
+    letter-spacing: -4px;
+}
+.page-404 .err-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px; font-weight: 900;
+    color: #f8f9ff; margin-top: -20px; margin-bottom: 12px;
+}
+.page-404 .err-sub { color: #8892a4; font-size: 15px; margin-bottom: 32px; }
+.page-404 .btn-home {
+    padding: 14px 32px; background: #f0a500; color: #0a1628;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 700;
+    border-radius: 10px; text-decoration: none; transition: all 0.2s;
+}
+.page-404 .btn-home:hover { background: #ffd166; transform: translateY(-2px); }
+
+/* ============ 6. PROGRESS BARS ============ */
+.progress-wrap { margin-bottom: 6px; }
+.progress-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: #8892a4; margin-bottom: 5px;
+}
+.progress-track {
+    height: 6px; background: rgba(255,255,255,0.08);
+    border-radius: 100px; overflow: hidden;
+}
+.progress-fill {
+    height: 100%; border-radius: 100px;
+    background: linear-gradient(90deg, #f0a500, #ffd166);
+    width: 0%;
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+.progress-fill.green { background: linear-gradient(90deg, #00c853, #69f0ae); }
+.progress-fill.red   { background: linear-gradient(90deg, #ff4d4d, #ff9999); }
+
+/* ============ 11. CONFETTI ============ */
+#confetti-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 9998;
+}
+
+/* ============ 12. SMOOTH SCROLL ============ */
+html { scroll-behavior: smooth; }
+
+/* Back to top button */
+#back-to-top {
+    position: fixed; bottom: 32px; right: 32px;
+    width: 44px; height: 44px;
+    background: #f0a500; color: #0a1628;
+    border: none; border-radius: 50%;
+    font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(240,165,0,0.3);
+    opacity: 0; visibility: hidden;
+    transition: all 0.3s; z-index: 100;
+    text-decoration: none;
+}
+#back-to-top.visible { opacity: 1; visibility: visible; }
+#back-to-top:hover { transform: translateY(-4px); background: #ffd166; }
+
+/* ============ 13. TOOLTIPS ============ */
+[data-tooltip] {
+    position: relative; cursor: help;
+}
+[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute; bottom: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10,22,40,0.95);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #f8f9ff; font-size: 12px; font-weight: 400;
+    padding: 6px 12px; border-radius: 6px;
+    white-space: nowrap; pointer-events: none;
+    opacity: 0; visibility: hidden;
+    transition: all 0.2s; z-index: 1000;
+    font-family: 'DM Sans', sans-serif;
+}
+[data-tooltip]::before {
+    content: '';
+    position: absolute; bottom: calc(100% + 2px); left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: rgba(10,22,40,0.95);
+    opacity: 0; visibility: hidden; transition: all 0.2s;
+    pointer-events: none; z-index: 1000;
+}
+[data-tooltip]:hover::after,
+[data-tooltip]:hover::before { opacity: 1; visibility: visible; }
+
+/* ============ 14. LIVE FORM VALIDATION ============ */
+.input-wrap { position: relative; }
+.input-icon {
+    position: absolute; right: 14px; top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px; pointer-events: none;
+    opacity: 0; transition: opacity 0.2s;
+}
+input.valid   { border-color: #00c853 !important; }
+input.invalid { border-color: #ff4d4d !important; }
+input.valid   + .input-icon.ok   { opacity: 1; }
+input.invalid + .input-icon.err  { opacity: 1; }
+.field-msg {
+    font-size: 11px; margin-top: 4px;
+    min-height: 16px; transition: all 0.2s;
+}
+.field-msg.ok  { color: #00c853; }
+.field-msg.err { color: #ff6b6b; }
+
+/* ============ GENERAL POLISH ============ */
+* { transition: background-color 0.2s, border-color 0.2s, color 0.1s; }
+button, a { transition: all 0.2s ease !important; }
