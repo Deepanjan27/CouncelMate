@@ -12,26 +12,29 @@ $error   = "";
 
 // Add College
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['add_college'])) {
-    $college_name = trim(mysqli_real_escape_string($conn, $_POST['college_name']));
-    $address      = trim(mysqli_real_escape_string($conn, $_POST['address']));
-    $email        = trim(mysqli_real_escape_string($conn, $_POST['email']));
-    $phone        = trim(mysqli_real_escape_string($conn, $_POST['phone']));
-    $password     = $_POST['password'];
+    $college_name = trim($_POST['college_name'] ?? '');
+    $address      = trim($_POST['address'] ?? '');
+    $email        = trim($_POST['email'] ?? '');
+    $phone        = trim($_POST['phone'] ?? '');
+    $password     = $_POST['password'] ?? '';
 
     if (empty($college_name) || empty($email) || empty($password)) {
         $error = "❌ Please fill all required college fields.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = "❌ Please enter a valid email address.";
     } else {
-        $check = mysqli_query($conn, "SELECT college_id FROM college WHERE email='$email'");
+        $stmt = mysqli_prepare($conn, "SELECT college_id FROM college WHERE email=?");
+        mysqli_stmt_bind_param($stmt, "s", $email);
+        mysqli_stmt_execute($stmt);
+        $check = mysqli_stmt_get_result($stmt);
         if (mysqli_num_rows($check) > 0) {
             $error = "❌ A college with this email already exists.";
         } else {
             $hashed = password_hash($password, PASSWORD_DEFAULT);
-            $sql = "INSERT INTO college (college_name, address, email, phone, password)
-                    VALUES ('$college_name', '$address', '$email', '$phone', '$hashed')";
-            if (mysqli_query($conn, $sql)) {
-                $success = "✅ College '$college_name' added successfully!";
+            $ins_stmt = mysqli_prepare($conn, "INSERT INTO college (college_name, address, email, phone, password) VALUES (?, ?, ?, ?, ?)");
+            mysqli_stmt_bind_param($ins_stmt, "sssss", $college_name, $address, $email, $phone, $hashed);
+            if (mysqli_stmt_execute($ins_stmt)) {
+                $success = "✅ College '" . htmlspecialchars($college_name) . "' added successfully!";
             } else {
                 $error = "❌ Something went wrong.";
             }
@@ -45,14 +48,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['run_allotment'])) {
         SELECT s.* FROM student s
         JOIN application a ON s.student_id = a.student_id
         WHERE s.student_id NOT IN (SELECT student_id FROM allotment)
+        AND s.student_id NOT IN (SELECT student_id FROM student_documents WHERE verified_status = 'Rejected')
         ORDER BY s.percentage DESC
     ");
 
     $allotted = 0;
+    $valid_categories = ['general', 'obc', 'sc', 'st'];
 
     while ($student = mysqli_fetch_assoc($students)) {
-        $sid      = $student['student_id'];
-        $category = strtolower($student['category']);
+        $sid      = intval($student['student_id']);
+        $raw_cat  = trim($student['category'] ?? '');
+        $category = strtolower($raw_cat);
+        if (!in_array($category, $valid_categories)) {
+            $category = 'general';
+        }
 
         $choices = mysqli_query($conn, "
             SELECT c.* FROM choice ch
@@ -62,16 +71,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['run_allotment'])) {
         ");
 
         while ($course = mysqli_fetch_assoc($choices)) {
-            $cid = $course['course_id'];
+            $cid = intval($course['course_id']);
 
             if ($student['percentage'] < $course['eligibility_perc']) continue;
             if ($student['stream'] != $course['eligibility_stream']) continue;
+            if ($course['total_seats'] <= 0) continue;
 
             $seat_field = $category . '_seats';
             if (isset($course[$seat_field]) && $course[$seat_field] > 0) {
                 $date = date('Y-m-d');
+                $cat_name = htmlspecialchars($student['category']);
                 mysqli_query($conn, "INSERT INTO allotment (student_id, course_id, category_allocated, allotment_type, allotment_date, status)
-                    VALUES ($sid, $cid, '{$student['category']}', 'Normal', '$date', 'Pending')");
+                    VALUES ($sid, $cid, '$cat_name', 'Normal', '$date', 'Pending')");
                 mysqli_query($conn, "UPDATE course SET $seat_field = $seat_field - 1, total_seats = total_seats - 1 WHERE course_id = $cid");
                 $allotted++;
                 break;
@@ -225,9 +236,9 @@ $colleges_list = mysqli_query($conn, "SELECT * FROM college ORDER BY college_nam
             </form>
         </div>
         <div class="allotment-card" style="border-color:rgba(206,147,216,0.2);">
-            <h3 style="color:#ce93d8;">🎯 Spot Round Admission</h3>
-            <p>Manually allot remaining spot seats to students who were not allotted or rejected in the normal round.</p>
-            <a href="spot_admission.php" style="display:inline-block;padding:14px 28px;background:#ce93d8;color:var(--navy);font-weight:700;border-radius:10px;text-decoration:none;font-family:'DM Sans',sans-serif;">🎯 Go to Spot Admission →</a>
+            <h3 style="color:#ce93d8;">🎯 Spot Round Admissions</h3>
+            <p>Spot round admissions are conducted directly at the institutional level by each college using their reserved spot seats for unallotted or rejected candidates.</p>
+            <button type="button" class="btn-submit" style="background:#ce93d8;color:var(--navy);width:auto;display:inline-block;" onclick="showTab('colleges', document.querySelectorAll('.tab')[1])">🏫 View Registered Colleges →</button>
         </div>
     </div>
 

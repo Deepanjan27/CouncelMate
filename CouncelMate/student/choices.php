@@ -16,6 +16,8 @@ if (!$application) {
     exit();
 }
 
+$is_locked = intval($application['is_locked'] ?? 0);
+
 $res     = mysqli_query($conn, "SELECT * FROM student WHERE student_id=$student_id");
 $student = mysqli_fetch_assoc($res);
 
@@ -23,20 +25,24 @@ $success = "";
 $error   = "";
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $courses = $_POST['courses'] ?? [];
-    if (empty($courses)) {
-        $error = "❌ Please select at least one course.";
-    } elseif (count($courses) > 5) {
-        $error = "❌ You can select maximum 5 course preferences.";
+    if ($is_locked == 1) {
+        $error = "🔒 Applications are locked by administration. You cannot modify your preferences.";
     } else {
-        mysqli_query($conn, "DELETE FROM choice WHERE student_id=$student_id");
-        $pref = 1;
-        foreach ($courses as $course_id) {
-            $course_id = intval($course_id);
-            mysqli_query($conn, "INSERT INTO choice (student_id, course_id, preference_no) VALUES ($student_id, $course_id, $pref)");
-            $pref++;
+        $courses = $_POST['courses'] ?? [];
+        if (empty($courses)) {
+            $error = "❌ Please select at least one course.";
+        } elseif (count($courses) > 5) {
+            $error = "❌ You can select maximum 5 course preferences.";
+        } else {
+            mysqli_query($conn, "DELETE FROM choice WHERE student_id=$student_id");
+            $pref = 1;
+            foreach ($courses as $course_id) {
+                $course_id = intval($course_id);
+                mysqli_query($conn, "INSERT INTO choice (student_id, course_id, preference_no) VALUES ($student_id, $course_id, $pref)");
+                $pref++;
+            }
+            $success = "✅ Your course preferences have been saved successfully!";
         }
-        $success = "✅ Your course preferences have been saved successfully!";
     }
 }
 
@@ -138,6 +144,13 @@ while ($row = mysqli_fetch_assoc($selected_query)) {
 <div class="container">
     <h1 class="page-title">Course <span>Preferences</span></h1>
     <p class="page-sub">Select up to 5 courses in order of your preference</p>
+
+    <?php if ($is_locked == 1): ?>
+        <div class="msg" style="background:rgba(255,152,0,0.12); border:1px solid rgba(255,152,0,0.3); color:#ff9800;">
+            🔒 <strong>Applications Locked:</strong> Applications are currently locked by the administrator. Course preferences cannot be modified.
+        </div>
+    <?php endif; ?>
+
     <?php if ($success) echo "<div class='msg success'>$success</div>"; ?>
     <?php if ($error)   echo "<div class='msg error'>$error</div>"; ?>
     <div class="info-bar">
@@ -145,6 +158,7 @@ while ($row = mysqli_fetch_assoc($selected_query)) {
         <span>Percentage: <strong><?= htmlspecialchars($student['percentage']) ?>%</strong></span>
         <span>Category: <strong><?= htmlspecialchars($student['category']) ?></strong></span>
         <span>Max Choices: <strong>5</strong></span>
+        <span>Status: <strong><?= $is_locked == 1 ? '🔒 Locked' : '🔓 Open' ?></strong></span>
     </div>
     <form method="POST" action="" id="choiceForm">
         <div class="selected-section">
@@ -159,11 +173,13 @@ while ($row = mysqli_fetch_assoc($selected_query)) {
                     <div class="selected-item" id="sel_<?= $cid ?>">
                         <div class="pref-num"><?= $pref_no ?></div>
                         <div>
-                            <div class="selected-item-name"><?= htmlspecialchars($c['course_name']) ?></div>
-                            <div class="selected-item-college"><?= htmlspecialchars($c['college_name']) ?></div>
+                            <div class="selected-item-name"><?= htmlspecialchars($c['course_name'] ?? '') ?></div>
+                            <div class="selected-item-college"><?= htmlspecialchars($c['college_name'] ?? '') ?></div>
                         </div>
                         <input type="hidden" name="courses[]" value="<?= $cid ?>">
-                        <button type="button" class="remove-btn" onclick="removeCourse(<?= $cid ?>)">✕</button>
+                        <?php if ($is_locked == 0): ?>
+                            <button type="button" class="remove-btn" onclick="removeCourse(<?= $cid ?>)">✕</button>
+                        <?php endif; ?>
                     </div>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -185,7 +201,10 @@ while ($row = mysqli_fetch_assoc($selected_query)) {
                     <?php foreach ($courses as $course):
                         $is_sel = in_array($course['course_id'], $selected);
                     ?>
-                    <div class="course-item <?= $is_sel ? 'selected-course' : '' ?>" id="item_<?= $course['course_id'] ?>">
+                    <div class="course-item <?= $is_sel ? 'selected-course' : '' ?>" id="item_<?= $course['course_id'] ?>"
+                         data-id="<?= $course['course_id'] ?>"
+                         data-name="<?= htmlspecialchars($course['course_name'], ENT_QUOTES) ?>"
+                         data-college="<?= htmlspecialchars($cname, ENT_QUOTES) ?>">
                         <div class="course-info">
                             <h4><?= htmlspecialchars($course['course_name']) ?></h4>
                             <div class="course-meta">
@@ -196,21 +215,29 @@ while ($row = mysqli_fetch_assoc($selected_query)) {
                         </div>
                         <?php if ($is_sel): ?>
                             <span class="added-tag">✓ Added</span>
-                        <?php else: ?>
+                        <?php elseif ($is_locked == 0): ?>
                             <button type="button" class="add-btn" id="btn_<?= $course['course_id'] ?>"
-                                onclick="addCourse(<?= $course['course_id'] ?>, '<?= addslashes(htmlspecialchars($course['course_name'])) ?>', '<?= addslashes(htmlspecialchars($cname)) ?>')">+ Add</button>
+                                onclick="addCourse(<?= $course['course_id'] ?>)">+ Add</button>
+                        <?php else: ?>
+                            <span style="color:var(--gray);font-size:12px;">Locked</span>
                         <?php endif; ?>
                     </div>
                     <?php endforeach; ?>
                 </div>
             <?php endforeach; endif; ?>
         </div>
-        <button type="submit" class="btn-save">💾 Save My Preferences</button>
+        <?php if ($is_locked == 0): ?>
+            <button type="submit" class="btn-save">💾 Save My Preferences</button>
+        <?php else: ?>
+            <button type="button" class="btn-save" style="opacity:0.4;cursor:not-allowed;" disabled>🔒 Preferences Locked</button>
+        <?php endif; ?>
     </form>
 </div>
 <script>
 let selectedCount = <?= count($selected) ?>;
 const maxChoices = 5;
+const isLocked = <?= $is_locked ?>;
+
 function updateNumbers() {
     document.querySelectorAll('#selectedList .selected-item').forEach((item, i) => {
         item.querySelector('.pref-num').textContent = i + 1;
@@ -219,19 +246,40 @@ function updateNumbers() {
     const hint = document.getElementById('emptyHint');
     if (hint) hint.style.display = selectedCount > 0 ? 'none' : 'block';
 }
-function addCourse(id, name, college) {
+
+function addCourse(id) {
+    if (isLocked) return;
     if (selectedCount >= maxChoices) { alert('Maximum 5 preferences allowed!'); return; }
+    const item = document.getElementById('item_' + id);
+    if (!item) return;
+    const name = item.getAttribute('data-name');
+    const college = item.getAttribute('data-college');
+
     const list = document.getElementById('selectedList');
     const hint = document.getElementById('emptyHint');
     if (hint) hint.style.display = 'none';
+
     const div = document.createElement('div');
     div.className = 'selected-item'; div.id = 'sel_' + id;
-    div.innerHTML = `<div class="pref-num">${selectedCount+1}</div><div><div class="selected-item-name">${name}</div><div class="selected-item-college">${college}</div></div><input type="hidden" name="courses[]" value="${id}"><button type="button" class="remove-btn" onclick="removeCourse(${id})">✕</button>`;
-    list.appendChild(div); selectedCount++;
-    const item = document.getElementById('item_' + id);
-    if (item) { item.classList.add('selected-course'); const btn = document.getElementById('btn_' + id); if (btn) btn.outerHTML = `<span class="added-tag">✓ Added</span>`; }
+    div.innerHTML = `
+        <div class="pref-num">${selectedCount+1}</div>
+        <div>
+            <div class="selected-item-name">${escapeHtml(name)}</div>
+            <div class="selected-item-college">${escapeHtml(college)}</div>
+        </div>
+        <input type="hidden" name="courses[]" value="${id}">
+        <button type="button" class="remove-btn" onclick="removeCourse(${id})">✕</button>
+    `;
+    list.appendChild(div);
+    selectedCount++;
+
+    item.classList.add('selected-course');
+    const btn = document.getElementById('btn_' + id);
+    if (btn) btn.outerHTML = `<span class="added-tag">✓ Added</span>`;
 }
+
 function removeCourse(id) {
+    if (isLocked) return;
     const sel = document.getElementById('sel_' + id);
     if (sel) sel.remove();
     updateNumbers();
@@ -239,11 +287,18 @@ function removeCourse(id) {
     if (item) {
         item.classList.remove('selected-course');
         const tag = item.querySelector('.added-tag');
-        const name = item.querySelector('h4').textContent;
-        const college = item.closest('.college-group').querySelector('.college-name').textContent.replace('🏫 ', '');
-        if (tag) tag.outerHTML = `<button type="button" class="add-btn" id="btn_${id}" onclick="addCourse(${id},'${name.replace(/'/g,"\\'")}','${college.replace(/'/g,"\\'")}')">+ Add</button>`;
+        if (tag) {
+            tag.outerHTML = `<button type="button" class="add-btn" id="btn_${id}" onclick="addCourse(${id})">+ Add</button>`;
+        }
     }
 }
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
 function toggleNav() {
     const el = document.getElementById('navLinks');
     const btn = document.getElementById('hamburger');

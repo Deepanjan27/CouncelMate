@@ -3,20 +3,24 @@ session_start();
 include 'db_connect.php';
 
 // Determine which portal is using this
-$portal = isset($_GET['portal']) ? $_GET['portal'] : 'student';
+$portal = isset($_SESSION['fp_portal']) ? $_SESSION['fp_portal'] : (isset($_GET['portal']) ? $_GET['portal'] : 'student');
 $success = ""; $error = "";
 
 // STEP 1: Enter email
 // STEP 2: Answer security question (DOB / phone last 4 digits)
 // STEP 3: Set new password
 
-$step = isset($_SESSION['fp_step']) ? $_SESSION['fp_step'] : 1;
+$step = isset($_SESSION['fp_step']) ? intval($_SESSION['fp_step']) : 1;
+if ($step > 1 && empty($_SESSION['fp_email'])) {
+    $step = 1;
+    $_SESSION['fp_step'] = 1;
+}
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     // STEP 1 — verify email exists
     if (isset($_POST['check_email'])) {
-        $email = trim($_POST['email']);
+        $email = trim($_POST['email'] ?? '');
         if ($portal == 'student') {
             $stmt = mysqli_prepare($conn, "SELECT * FROM student WHERE email=?");
         } else {
@@ -38,16 +42,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 
     // STEP 2 — verify identity
-    elseif (isset($_POST['verify_identity'])) {
+    elseif (isset($_POST['verify_identity']) && !empty($_SESSION['fp_email'])) {
         $email  = $_SESSION['fp_email'];
-        $portal = $_SESSION['fp_portal'];
+        $portal = $_SESSION['fp_portal'] ?? 'student';
         if ($portal == 'student') {
             $stmt = mysqli_prepare($conn, "SELECT * FROM student WHERE email=?");
             mysqli_stmt_bind_param($stmt, "s", $email);
             mysqli_stmt_execute($stmt);
             $res = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-            $input_dob = $_POST['dob'];
-            if ($res['dob'] == $input_dob) {
+            $input_dob = $_POST['dob'] ?? '';
+            if ($res && $res['dob'] == $input_dob) {
                 $_SESSION['fp_step'] = 3;
                 $step = 3;
             } else {
@@ -59,9 +63,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             mysqli_stmt_bind_param($stmt, "s", $email);
             mysqli_stmt_execute($stmt);
             $res = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
-            $input_phone = trim($_POST['phone_last4']);
-            $actual_last4 = substr(preg_replace('/\D/', '', $res['phone']), -4);
-            if ($input_phone == $actual_last4) {
+            $input_phone = trim($_POST['phone_last4'] ?? '');
+            $actual_last4 = $res ? substr(preg_replace('/\D/', '', $res['phone']), -4) : '';
+            if ($res && $input_phone !== '' && $input_phone === $actual_last4) {
                 $_SESSION['fp_step'] = 3;
                 $step = 3;
             } else {
@@ -72,11 +76,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 
     // STEP 3 — set new password
-    elseif (isset($_POST['reset_password'])) {
+    elseif (isset($_POST['reset_password']) && !empty($_SESSION['fp_email'])) {
         $email    = $_SESSION['fp_email'];
-        $portal   = $_SESSION['fp_portal'];
-        $new_pass = $_POST['new_password'];
-        $con_pass = $_POST['confirm_password'];
+        $portal   = $_SESSION['fp_portal'] ?? 'student';
+        $new_pass = $_POST['new_password'] ?? '';
+        $con_pass = $_POST['confirm_password'] ?? '';
 
         if (strlen($new_pass) < 6) {
             $error = "❌ Password must be at least 6 characters.";
@@ -99,8 +103,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
 }
-
-$portal = isset($_SESSION['fp_portal']) ? $_SESSION['fp_portal'] : (isset($_GET['portal']) ? $_GET['portal'] : 'student');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -144,7 +146,7 @@ $portal = isset($_SESSION['fp_portal']) ? $_SESSION['fp_portal'] : (isset($_GET[
 <div class="bg-pattern"></div>
 <div class="grid-overlay"></div>
 <div class="box">
-    <a href="../index.php" class="logo">Counsel<span>Mate</span></a>
+    <a href="index.php" class="logo">Counsel<span>Mate</span></a>
 
     <!-- STEP INDICATORS -->
     <?php if ($step < 4): ?>

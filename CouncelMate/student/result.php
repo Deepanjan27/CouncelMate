@@ -15,24 +15,64 @@ $error   = "";
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action'])) {
     $action = $_POST['action'];
-    if ($action == 'accept') {
-        mysqli_query($conn, "UPDATE allotment SET status='Accepted' WHERE student_id=$student_id");
-        $success = "✅ You have accepted the seat allotment. Congratulations!";
-    } elseif ($action == 'reject') {
-        mysqli_query($conn, "UPDATE allotment SET status='Rejected' WHERE student_id=$student_id");
-        $success = "ℹ️ You have rejected the allotment. You may be considered for spot round.";
+    
+    $chk_stmt = mysqli_prepare($conn, "SELECT allotment_id, course_id, category_allocated, allotment_type, status FROM allotment WHERE student_id = ?");
+    mysqli_stmt_bind_param($chk_stmt, "i", $student_id);
+    mysqli_stmt_execute($chk_stmt);
+    $chk_res = mysqli_stmt_get_result($chk_stmt);
+    $curr_allotment = mysqli_fetch_assoc($chk_res);
+    mysqli_stmt_close($chk_stmt);
+
+    if ($curr_allotment && $curr_allotment['status'] == 'Pending') {
+        if ($action == 'accept') {
+            $upd_stmt = mysqli_prepare($conn, "UPDATE allotment SET status = 'Accepted' WHERE student_id = ?");
+            mysqli_stmt_bind_param($upd_stmt, "i", $student_id);
+            mysqli_stmt_execute($upd_stmt);
+            mysqli_stmt_close($upd_stmt);
+            $success = "✅ You have accepted the seat allotment. Congratulations!";
+        } elseif ($action == 'reject') {
+            $upd_stmt = mysqli_prepare($conn, "UPDATE allotment SET status = 'Rejected' WHERE student_id = ?");
+            mysqli_stmt_bind_param($upd_stmt, "i", $student_id);
+            mysqli_stmt_execute($upd_stmt);
+            mysqli_stmt_close($upd_stmt);
+
+            // Restore seat to course inventory
+            $cid = (int)$curr_allotment['course_id'];
+            if ($curr_allotment['allotment_type'] === 'Spot') {
+                mysqli_query($conn, "UPDATE course SET spot_seats = spot_seats + 1 WHERE course_id = $cid");
+            } else {
+                $cat_name = strtolower(trim($curr_allotment['category_allocated']));
+                $valid_cols = [
+                    'general' => 'general_seats',
+                    'obc'     => 'obc_seats',
+                    'sc'      => 'sc_seats',
+                    'st'      => 'st_seats'
+                ];
+                if (isset($valid_cols[$cat_name])) {
+                    $cat_col = $valid_cols[$cat_name];
+                    mysqli_query($conn, "UPDATE course SET $cat_col = $cat_col + 1, total_seats = total_seats + 1 WHERE course_id = $cid");
+                } else {
+                    mysqli_query($conn, "UPDATE course SET total_seats = total_seats + 1 WHERE course_id = $cid");
+                }
+            }
+            $success = "ℹ️ You have rejected the allotment. You may be considered for spot round.";
+        }
     }
 }
 
-$allot_res = mysqli_query($conn, "
+$allot_stmt = mysqli_prepare($conn, "
     SELECT al.*, c.course_name, c.total_seats, c.eligibility_stream,
            col.college_name, col.address, col.phone, col.email
     FROM allotment al
     JOIN course c ON al.course_id = c.course_id
     JOIN college col ON c.college_id = col.college_id
-    WHERE al.student_id = $student_id
+    WHERE al.student_id = ?
 ");
+mysqli_stmt_bind_param($allot_stmt, "i", $student_id);
+mysqli_stmt_execute($allot_stmt);
+$allot_res = mysqli_stmt_get_result($allot_stmt);
 $allotment = mysqli_fetch_assoc($allot_res);
+mysqli_stmt_close($allot_stmt);
 
 $stu_res = mysqli_query($conn, "SELECT * FROM student WHERE student_id=$student_id");
 $student = mysqli_fetch_assoc($stu_res);

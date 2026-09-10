@@ -27,28 +27,39 @@ if (isset($_GET['edit'])) {
 
 // SAVE edit
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_edit'])) {
-    $cid                = intval($_POST['course_id']);
-    $course_name        = trim(mysqli_real_escape_string($conn, $_POST['course_name']));
-    $total_seats        = intval($_POST['total_seats']);
-    $general_seats      = intval($_POST['general_seats']);
-    $obc_seats          = intval($_POST['obc_seats']);
-    $sc_seats           = intval($_POST['sc_seats']);
-    $st_seats           = intval($_POST['st_seats']);
-    $spot_seats         = intval($_POST['spot_seats']);
-    $eligibility_perc   = floatval($_POST['eligibility_perc']);
-    $eligibility_stream = mysqli_real_escape_string($conn, $_POST['eligibility_stream']);
+    $cid                = intval($_POST['course_id'] ?? 0);
+    $course_name        = trim($_POST['course_name'] ?? '');
+    $total_seats        = intval($_POST['total_seats'] ?? 0);
+    $general_seats      = max(0, intval($_POST['general_seats'] ?? 0));
+    $obc_seats          = max(0, intval($_POST['obc_seats'] ?? 0));
+    $sc_seats           = max(0, intval($_POST['sc_seats'] ?? 0));
+    $st_seats           = max(0, intval($_POST['st_seats'] ?? 0));
+    $spot_seats         = max(0, intval($_POST['spot_seats'] ?? 0));
+    $eligibility_perc   = floatval($_POST['eligibility_perc'] ?? 0);
+    $eligibility_stream = trim($_POST['eligibility_stream'] ?? '');
 
-    if ($general_seats + $obc_seats + $sc_seats + $st_seats > $total_seats) {
+    if (empty($course_name) || empty($eligibility_stream)) {
+        $error = "❌ Please fill in all required fields.";
+        $edit_course = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM course WHERE course_id=$cid AND college_id=$college_id"));
+    } elseif ($total_seats <= 0) {
+        $error = "❌ Total seats must be greater than 0.";
+        $edit_course = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM course WHERE course_id=$cid AND college_id=$college_id"));
+    } elseif ($general_seats + $obc_seats + $sc_seats + $st_seats > $total_seats) {
         $error = "❌ Sum of category seats cannot exceed total seats.";
         $edit_course = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM course WHERE course_id=$cid AND college_id=$college_id"));
+    } elseif ($eligibility_perc < 0 || $eligibility_perc > 100) {
+        $error = "❌ Minimum percentage must be between 0 and 100%.";
+        $edit_course = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM course WHERE course_id=$cid AND college_id=$college_id"));
     } else {
-        mysqli_query($conn, "UPDATE course SET
-            course_name='$course_name', total_seats=$total_seats,
-            general_seats=$general_seats, obc_seats=$obc_seats,
-            sc_seats=$sc_seats, st_seats=$st_seats, spot_seats=$spot_seats,
-            eligibility_perc=$eligibility_perc, eligibility_stream='$eligibility_stream'
-            WHERE course_id=$cid AND college_id=$college_id");
-        $success = "✅ Course updated successfully!";
+        $upd = mysqli_prepare($conn, "UPDATE course SET course_name=?, total_seats=?, general_seats=?, obc_seats=?, sc_seats=?, st_seats=?, spot_seats=?, eligibility_perc=?, eligibility_stream=? WHERE course_id=? AND college_id=?");
+        mysqli_stmt_bind_param($upd, "siiiiiidsii", $course_name, $total_seats, $general_seats, $obc_seats, $sc_seats, $st_seats, $spot_seats, $eligibility_perc, $eligibility_stream, $cid, $college_id);
+        if (mysqli_stmt_execute($upd)) {
+            $success = "✅ Course updated successfully!";
+            $edit_course = null;
+        } else {
+            $error = "❌ Something went wrong.";
+            $edit_course = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM course WHERE course_id=$cid AND college_id=$college_id"));
+        }
     }
 }
 

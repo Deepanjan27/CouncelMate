@@ -50,26 +50,38 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['doc_type'])) {
             $error = "❌ Upload error. Please try again.";
         } else {
             // Delete old file if re-uploading
-            $existing = mysqli_fetch_assoc(mysqli_query($conn,
-                "SELECT file_name FROM student_documents WHERE student_id=$student_id AND doc_type='$doc_type'"
-            ));
-            if ($existing && file_exists($upload_dir . $existing['file_name'])) {
-                unlink($upload_dir . $existing['file_name']);
+            $del_stmt = mysqli_prepare($conn, "SELECT file_name FROM student_documents WHERE student_id = ? AND doc_type = ?");
+            mysqli_stmt_bind_param($del_stmt, "is", $student_id, $doc_type);
+            mysqli_stmt_execute($del_stmt);
+            $existing_res = mysqli_stmt_get_result($del_stmt);
+            $existing = mysqli_fetch_assoc($existing_res);
+            mysqli_stmt_close($del_stmt);
+
+            if ($existing && !empty($existing['file_name']) && file_exists($upload_dir . $existing['file_name'])) {
+                @unlink($upload_dir . $existing['file_name']);
+            }
+
+            if (!is_dir($upload_dir)) {
+                mkdir($upload_dir, 0777, true);
             }
 
             // Save new file with safe name
-            $new_name = 'doc_' . $student_id . '_' . $doc_type . '_' . time() . '.' . $ext;
+            $new_name = 'doc_' . $student_id . '_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $doc_type) . '_' . time() . '.' . $ext;
             if (move_uploaded_file($file['tmp_name'], $upload_dir . $new_name)) {
-                $safe_orig = mysqli_real_escape_string($conn, $orig_name);
-                $safe_type = mysqli_real_escape_string($conn, $doc_type);
-                mysqli_query($conn, "
+                $ins_stmt = mysqli_prepare($conn, "
                     INSERT INTO student_documents (student_id, doc_type, file_name, original_name, verified_status)
-                    VALUES ($student_id, '$safe_type', '$new_name', '$safe_orig', 'Pending')
+                    VALUES (?, ?, ?, ?, 'Pending')
                     ON DUPLICATE KEY UPDATE
-                        file_name='$new_name', original_name='$safe_orig',
-                        verified_status='Pending', admin_remark=NULL,
-                        upload_date=NOW(), verified_on=NULL
+                        file_name = VALUES(file_name),
+                        original_name = VALUES(original_name),
+                        verified_status = 'Pending',
+                        admin_remark = NULL,
+                        upload_date = NOW(),
+                        verified_on = NULL
                 ");
+                mysqli_stmt_bind_param($ins_stmt, "isss", $student_id, $doc_type, $new_name, $orig_name);
+                mysqli_stmt_execute($ins_stmt);
+                mysqli_stmt_close($ins_stmt);
                 $success = "✅ " . $doc_config[$doc_type]['label'] . " uploaded successfully!";
             } else {
                 $error = "❌ Failed to save file. Please check that the uploads/docs/ folder exists and is writable.";

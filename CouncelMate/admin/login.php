@@ -13,8 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $email = trim($_POST['username']);
     $password = $_POST['password'];
     
-    $stmt = mysqli_prepare($conn, "SELECT * FROM admin WHERE email=?");
-    mysqli_stmt_bind_param($stmt, "s", $email);
+    $stmt = mysqli_prepare($conn, "SELECT * FROM admin WHERE email=? OR name=?");
+    mysqli_stmt_bind_param($stmt, "ss", $email, $email);
     mysqli_stmt_execute($stmt);
     $result = mysqli_stmt_get_result($stmt);
     
@@ -76,7 +76,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <div class="grid-overlay"></div>
 <nav>
     <a href="../index.php" class="logo">Counsel<span>Mate</span></a>
-    <button class="theme-toggle" title="Toggle light/dark mode"></button>
+    <div class="nav-right">
+        <button class="theme-toggle" title="Toggle theme"></button>
+        <a href="../index.php" class="nav-link" style="color:rgba(255,255,255,0.6);text-decoration:none;font-size:14px;">← Home</a>
+    </div>
 </nav>
 <div class="center-wrap">
     <div class="login-box">
@@ -87,8 +90,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         <div class="form-card">
             <form method="POST" action="">
                 <div class="form-group">
-                    <label>Username</label>
-                    <input type="text" name="username" placeholder="Enter admin username" required>
+                    <label>Admin Email / Username</label>
+                    <input type="text" name="username" placeholder="admin@counselmate.in" required autofocus>
                 </div>
                 <div class="form-group">
                     <label>Password</label>

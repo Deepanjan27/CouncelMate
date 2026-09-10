@@ -106,15 +106,21 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && !$application) {
         @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         @media (max-width: 600px) { nav { padding: 16px 20px; } .info-grid { grid-template-columns: 1fr; } .app-card-body { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="../mobile.css">
+    <link rel="stylesheet" href="../ui.css">
 </head>
 <body>
+<div id="loading-screen"><div class="loader-logo">Counsel<span>Mate</span></div><div class="loader-bar-wrap"><div class="loader-bar"></div></div></div>
+<a href="#" id="back-to-top">↑</a>
 
 <div class="bg-pattern"></div>
 <div class="grid-overlay"></div>
 
 <nav>
     <a href="../index.php" class="logo">Counsel<span>Mate</span></a>
-    <div class="nav-right">
+    <button class="hamburger" id="hamburger" onclick="toggleNav()" aria-label="Menu"><span></span><span></span><span></span></button>
+    <div class="nav-right" id="navLinks">
+        <button class="theme-toggle" title="Toggle theme"></button>
         <a href="dashboard.php" class="nav-link">← Dashboard</a>
         <a href="logout.php" class="btn-logout">Logout</a>
     </div>
@@ -214,7 +220,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && !$application) {
             <?php endif; ?>
         </div>
     </div>
-</div>
-
+<script>
+function toggleNav() {
+    const el = document.getElementById('navLinks');
+    const btn = document.getElementById('hamburger');
+    if(el) el.classList.toggle('open');
+    if(btn) btn.classList.toggle('open');
+}
+</script>
+<script src="../ui.js"></script>
 </body>
 </html>

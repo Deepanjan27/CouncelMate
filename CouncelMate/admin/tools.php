@@ -55,7 +55,7 @@ if (isset($_GET['export'])) {
         ");
         echo "ID,Name,Email,Phone,DOB,Percentage,Stream,Category,Application,Allotment Type,Course,College,Status\n";
         while ($row = mysqli_fetch_assoc($res)) {
-            echo implode(',', array_map(fn($v) => '"'.str_replace('"','""',$v).'"', $row)) . "\n";
+            echo implode(',', array_map(fn($v) => '"'.str_replace('"','""', $v ?? '').'"', $row)) . "\n";
         }
     } elseif ($type == 'allotments') {
         header('Content-Disposition: attachment; filename="allotments_' . date('Y-m-d') . '.csv"');
@@ -71,7 +71,7 @@ if (isset($_GET['export'])) {
         ");
         echo "Allotment ID,Student Name,Email,Percentage,Stream,Category,Category Allocated,Course,College,Type,Date,Status\n";
         while ($row = mysqli_fetch_assoc($res)) {
-            echo implode(',', array_map(fn($v) => '"'.str_replace('"','""',$v).'"', $row)) . "\n";
+            echo implode(',', array_map(fn($v) => '"'.str_replace('"','""', $v ?? '').'"', $row)) . "\n";
         }
     }
     exit();

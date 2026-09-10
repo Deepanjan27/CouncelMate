@@ -22,17 +22,21 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             } elseif ($_FILES['pdf_file']['size'] > 5 * 1024 * 1024) {
                 $error = "❌ File size must be less than 5MB.";
             } else {
+                $upload_dir = '../uploads/notices/';
+                if (!is_dir($upload_dir)) {
+                    mkdir($upload_dir, 0777, true);
+                }
                 $file_name = 'notice_' . time() . '_' . $college_id . '.pdf';
-                if (!move_uploaded_file($_FILES['pdf_file']['tmp_name'], '../uploads/notices/' . $file_name)) {
+                if (!move_uploaded_file($_FILES['pdf_file']['tmp_name'], $upload_dir . $file_name)) {
                     $error = "❌ Failed to upload file. Check folder permissions.";
                     $file_name = "";
                 }
             }
         }
         if (empty($error)) {
-            $sql = "INSERT INTO notice (title, description, file_name, uploaded_by, uploaded_by_id, visible_to)
-                    VALUES ('$title', '$description', '$file_name', 'college', $college_id, '$visible_to')";
-            if (mysqli_query($conn, $sql)) {
+            $stmt = mysqli_prepare($conn, "INSERT INTO notice (title, description, file_name, uploaded_by, uploaded_by_id, visible_to) VALUES (?, ?, ?, 'college', ?, ?)");
+            mysqli_stmt_bind_param($stmt, "sssis", $title, $description, $file_name, $college_id, $visible_to);
+            if (mysqli_stmt_execute($stmt)) {
                 $success = "✅ Notice posted successfully!";
             } else {
                 $error = "❌ Something went wrong. Please try again.";

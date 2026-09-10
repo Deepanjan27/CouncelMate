@@ -28,8 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             } elseif ($_FILES['pdf_file']['size'] > 5 * 1024 * 1024) {
                 $error = "❌ File size must be less than 5MB.";
             } else {
+                $upload_dir = '../uploads/notices/';
+                if (!is_dir($upload_dir)) {
+                    mkdir($upload_dir, 0777, true);
+                }
                 $file_name   = 'notice_admin_' . time() . '.pdf';
-                $upload_path = '../uploads/notices/' . $file_name;
+                $upload_path = $upload_dir . $file_name;
                 if (!move_uploaded_file($_FILES['pdf_file']['tmp_name'], $upload_path)) {
                     $error     = "❌ Failed to upload file. Check folder permissions.";
                     $file_name = "";
@@ -52,9 +56,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 // Delete notice
 if (isset($_GET['delete'])) {
     $del_id   = intval($_GET['delete']);
-    $get_file = mysqli_fetch_assoc(mysqli_query($conn, "SELECT file_name FROM notice WHERE notice_id=$del_id AND uploaded_by='admin'"));
+    $get_file = mysqli_fetch_assoc(mysqli_query($conn, "SELECT file_name FROM notice WHERE notice_id=$del_id"));
     if ($get_file) {
-        if (!empty($get_file['file_name'])) {
+        if (!empty($get_file['file_name']) && file_exists('../uploads/notices/' . $get_file['file_name'])) {
             @unlink('../uploads/notices/' . $get_file['file_name']);
         }
         mysqli_query($conn, "DELETE FROM notice WHERE notice_id=$del_id");
@@ -149,7 +153,8 @@ while ($row = mysqli_fetch_assoc($notices_res)) $notices[] = $row;
 <div class="grid-overlay"></div>
 <nav>
     <a href="../index.php" class="logo">Counsel<span>Mate</span></a>
-    <div class="nav-right">
+    <button class="hamburger" id="hamburger" onclick="toggleNav()" aria-label="Menu"><span></span><span></span><span></span></button>
+    <div class="nav-right" id="navLinks">
         <button class="theme-toggle" title="Toggle theme"></button>
         <span class="admin-badge">⚙️ Admin</span>
         <a href="dashboard.php" class="nav-link">← Dashboard</a>
@@ -235,6 +240,12 @@ while ($row = mysqli_fetch_assoc($notices_res)) $notices[] = $row;
     </div>
 </div>
 <script>
+function toggleNav() {
+    const el = document.getElementById('navLinks');
+    const btn = document.getElementById('hamburger');
+    if(el) el.classList.toggle('open');
+    if(btn) btn.classList.toggle('open');
+}
 function showFileName(input) {
     const text = document.getElementById('uploadText');
     if (input.files && input.files[0]) {

@@ -30,11 +30,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['run_spot'])) {
         } else {
             if ($existing) mysqli_query($conn, "DELETE FROM allotment WHERE student_id=$student_id");
             $date     = date('Y-m-d');
-            $category = mysqli_real_escape_string($conn, $stu['category']);
-            mysqli_query($conn, "INSERT INTO allotment (student_id, course_id, category_allocated, allotment_type, allotment_date, status)
-                VALUES ($student_id, $course_id, '$category', 'Spot', '$date', 'Pending')");
-            mysqli_query($conn, "UPDATE course SET spot_seats = spot_seats - 1 WHERE course_id=$course_id");
-            $success = "✅ Spot admission granted to <strong>" . htmlspecialchars($stu['name']) . "</strong> for <strong>" . htmlspecialchars($crs['course_name']) . "</strong>!";
+            $category = $stu['category'];
+            $ins = mysqli_prepare($conn, "INSERT INTO allotment (student_id, course_id, category_allocated, allotment_type, allotment_date, status) VALUES (?, ?, ?, 'Spot', ?, 'Pending')");
+            mysqli_stmt_bind_param($ins, "iiss", $student_id, $course_id, $category, $date);
+            if (mysqli_stmt_execute($ins)) {
+                mysqli_query($conn, "UPDATE course SET spot_seats = spot_seats - 1 WHERE course_id=$course_id");
+                $success = "✅ Spot admission granted to <strong>" . htmlspecialchars($stu['name']) . "</strong> for <strong>" . htmlspecialchars($crs['course_name']) . "</strong>!";
+            } else {
+                $error = "❌ Failed to grant spot admission. Please try again.";
+            }
         }
     }
 }

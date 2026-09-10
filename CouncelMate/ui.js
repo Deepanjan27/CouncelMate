@@ -24,8 +24,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Fade out on link click
     document.querySelectorAll('a[href]').forEach(link => {
         const href = link.getAttribute('href');
-        if (!href || href.startsWith('#') || href.startsWith('javascript') || href.startsWith('?') || link.target === '_blank') return;
+        if (!href || href.startsWith('#') || href.startsWith('javascript') || href.startsWith('?') || href.startsWith('mailto:') || href.startsWith('tel:') || link.target === '_blank') return;
         link.addEventListener('click', function(e) {
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
             document.body.style.opacity = '0';
             document.body.style.transition = 'opacity 0.25s ease';

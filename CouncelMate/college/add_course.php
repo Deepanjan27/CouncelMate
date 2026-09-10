@@ -12,15 +12,20 @@ $success = "";
 $error   = "";
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $course_name        = trim(mysqli_real_escape_string($conn, $_POST['course_name']));
-    $total_seats        = intval($_POST['total_seats']);
-    $general_seats      = intval($_POST['general_seats']);
-    $obc_seats          = intval($_POST['obc_seats']);
-    $sc_seats           = intval($_POST['sc_seats']);
-    $st_seats           = intval($_POST['st_seats']);
-    $spot_seats         = intval($_POST['spot_seats']);
-    $eligibility_perc   = floatval($_POST['eligibility_perc']);
-    $eligibility_stream = mysqli_real_escape_string($conn, $_POST['eligibility_stream']);
+    $course_name        = trim($_POST['course_name'] ?? '');
+    $total_seats        = intval($_POST['total_seats'] ?? 0);
+    $general_seats      = max(0, intval($_POST['general_seats'] ?? 0));
+    $obc_seats          = max(0, intval($_POST['obc_seats'] ?? 0));
+    $sc_seats           = max(0, intval($_POST['sc_seats'] ?? 0));
+    $st_seats           = max(0, intval($_POST['st_seats'] ?? 0));
+    $spot_seats         = max(0, intval($_POST['spot_seats'] ?? 0));
+    $eligibility_perc   = floatval($_POST['eligibility_perc'] ?? 0);
+    $eligibility_stream = trim($_POST['eligibility_stream'] ?? '');
+
+    $dup_stmt = mysqli_prepare($conn, "SELECT course_id FROM course WHERE college_id=? AND course_name=?");
+    mysqli_stmt_bind_param($dup_stmt, "is", $college_id, $course_name);
+    mysqli_stmt_execute($dup_stmt);
+    $dup_check = mysqli_stmt_get_result($dup_stmt);
 
     if (empty($course_name) || empty($eligibility_stream)) {
         $error = "❌ Please fill in all required fields.";
@@ -28,11 +33,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $error = "❌ Total seats must be greater than 0.";
     } elseif ($general_seats + $obc_seats + $sc_seats + $st_seats > $total_seats) {
         $error = "❌ Sum of category seats cannot exceed total seats.";
+    } elseif ($eligibility_perc < 0 || $eligibility_perc > 100) {
+        $error = "❌ Minimum percentage must be between 0 and 100%.";
+    } elseif (mysqli_num_rows($dup_check) > 0) {
+        $error = "❌ A course with this name already exists in your college.";
     } else {
-        $sql = "INSERT INTO course (college_id, course_name, total_seats, general_seats, obc_seats, sc_seats, st_seats, spot_seats, eligibility_perc, eligibility_stream)
-                VALUES ($college_id, '$course_name', $total_seats, $general_seats, $obc_seats, $sc_seats, $st_seats, $spot_seats, $eligibility_perc, '$eligibility_stream')";
-        if (mysqli_query($conn, $sql)) {
-            $success = "✅ Course '$course_name' added successfully!";
+        $ins = mysqli_prepare($conn, "INSERT INTO course (college_id, course_name, total_seats, general_seats, obc_seats, sc_seats, st_seats, spot_seats, eligibility_perc, eligibility_stream) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        mysqli_stmt_bind_param($ins, "isiiiiiids", $college_id, $course_name, $total_seats, $general_seats, $obc_seats, $sc_seats, $st_seats, $spot_seats, $eligibility_perc, $eligibility_stream);
+        if (mysqli_stmt_execute($ins)) {
+            $success = "✅ Course '" . htmlspecialchars($course_name) . "' added successfully!";
         } else {
             $error = "❌ Something went wrong. Please try again.";
         }
@@ -97,7 +106,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <div class="grid-overlay"></div>
 <nav>
     <a href="../index.php" class="logo">Counsel<span>Mate</span></a>
-    <div class="nav-right">
+    <button class="hamburger" id="hamburger" onclick="toggleNav()" aria-label="Menu"><span></span><span></span><span></span></button>
+    <div class="nav-right" id="navLinks">
         <button class="theme-toggle" title="Toggle theme"></button>
         <a href="dashboard.php" class="nav-link">← Dashboard</a>
         <a href="logout.php" class="btn-logout">Logout</a>
@@ -158,6 +168,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     </div>
 </div>
 <script>
+function toggleNav() {
+    const el = document.getElementById('navLinks');
+    const btn = document.getElementById('hamburger');
+    if(el) el.classList.toggle('open');
+    if(btn) btn.classList.toggle('open');
+}
 function updateCounter() {
     const total   = parseInt(document.getElementById('total_seats').value) || 0;
     const general = parseInt(document.getElementById('general_seats').value) || 0;
